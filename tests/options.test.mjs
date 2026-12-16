@@ -117,6 +117,29 @@ test('the full screen button enters and leaves full screen in a browser tab', as
   await ctx.close();
 });
 
+test('Options offers Install app once the browser allows it, even after a game has started', async () => {
+  const { ctx, page, errors } = await open();
+  await page.click('#optBtn');
+  assert.ok(await page.locator('#optInstall').isHidden(), 'no button before the browser offers to install');
+  await page.click('#optDone');
+  await page.evaluate(() => {
+    const e = new Event('beforeinstallprompt', { cancelable: true });
+    e.prompt = () => { window.__prompted = (window.__prompted || 0) + 1; };
+    e.userChoice = Promise.resolve({ outcome: 'accepted' });
+    dispatchEvent(e);
+  });
+  await page.click('#optBtn');
+  assert.ok(await page.locator('#optInstall').isVisible());
+  assert.equal(await text(page, '#optInstall'), 'Install app');
+  await page.click('#optInstall');
+  assert.equal(await page.evaluate(() => window.__prompted), 1);
+  await page.waitForTimeout(100);
+  assert.ok(await page.locator('#optInstall').isHidden(), 'gone once installed');
+  assert.ok(await page.locator('#installBtn').isHidden());
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
 test('the installed app opens full screen', () => {
   const m = JSON.parse(readFileSync('manifest.webmanifest', 'utf8'));
   assert.equal(m.display, 'fullscreen');
@@ -126,7 +149,8 @@ test('the Options panel fits on phones held either way', async () => {
   for (const [w, h] of [[360, 640], [390, 844], [667, 375], [740, 360], [844, 390], [1024, 768]]) {
     const { ctx, page } = await open({ width: w, height: h });
     await page.click('#optBtn');
-    for (const sel of ['#optOv .panel', '#musVol', '#sfxVol', '#fsBtn', '#optDone']) {
+    await page.evaluate(() => { document.getElementById('optInstall').hidden = false; });
+    for (const sel of ['#optOv .panel', '#musVol', '#sfxVol', '#fsBtn', '#optInstall', '#optDone']) {
       const r = await page.locator(sel).boundingBox();
       assert.ok(r && r.y >= 0 && r.y + r.height <= h && r.x >= 0 && r.x + r.width <= w, `${sel} at ${w}x${h}`);
     }

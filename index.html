@@ -176,7 +176,11 @@ input[type=range]:focus-visible{outline:3px solid #fff;outline-offset:2px;border
     <p class="sub" style="font-size:34px;color:#fff;margin:4px 0 8px">Options</p>
     <label class="vol"><span>Music</span><input type="range" id="musVol" min="0" max="100" step="5" style="--c:var(--red)"><output id="musVal"></output></label>
     <label class="vol"><span>Sounds</span><input type="range" id="sfxVol" min="0" max="100" step="5" style="--c:var(--blue)"><output id="sfxVal"></output></label>
-    <button id="fsBtn" style="--c:var(--green)" hidden>Full screen</button>
+    <div class="row">
+      <button id="fsBtn" style="--c:var(--green)" hidden>Full screen</button>
+      <button id="optInstall" style="--c:var(--blue)" hidden>Install app</button>
+    </div>
+    <p class="hint" id="optInstallHint" hidden></p>
     <button id="optDone" style="--c:var(--orange)">Done</button>
   </div>
 </div>
@@ -692,21 +696,35 @@ if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostnam
   addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 }
 {
-  // Chrome and Edge offer an install prompt; iPhone Safari only installs from its Share menu.
+  // Chrome and Edge offer an install prompt; iPhone and iPad Safari only install from the Share menu.
+  // The title screen and the Options panel both offer it, so it isn't lost once a game starts.
   const standalone=matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches||navigator.standalone===true;
-  const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)&&!window.MSStream;
-  let deferred=null;
-  addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;if(!standalone)$('installBtn').hidden=false});
-  addEventListener('appinstalled',()=>{deferred=null;$('installBtn').hidden=true;$('iosHint').hidden=true});
-  if(ios&&!standalone&&location.protocol==='https:')$('installBtn').hidden=false;
-  $('installBtn').onclick=async()=>{
+  // iPads report themselves as Macs, so look for a touch screen too.
+  const ios=(/iPhone|iPad|iPod/.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1))&&!window.MSStream;
+  const IOS_HINT='To install, tap Share, then Add to Home Screen.';
+  const MENU_HINT="To install, open your browser's menu and pick Install app or Add to Home screen.";
+  let deferred=null,installed=standalone;
+  const show=()=>{
+    const can=!installed&&(!!deferred||(ios&&location.protocol==='https:'));
+    $('installBtn').hidden=!can;$('optInstall').hidden=!can;
+    // In Options, browsers with no install prompt get a pointer to their own menu.
+    const h=$('optInstallHint');h.hidden=installed||!!deferred||location.protocol!=='https:';h.textContent=ios?IOS_HINT:MENU_HINT;
+    if(ios)h.hidden=true;
+  };
+  addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;show()});
+  addEventListener('appinstalled',()=>{deferred=null;installed=true;show();$('iosHint').hidden=true});
+  window.__bahjongInstall=()=>({deferred:!!deferred,installed,ios});
+  async function install(hintEl){
     initAudio();sfx.draw();
     if(deferred){
-      deferred.prompt();
-      try{const r=await deferred.userChoice;if(r&&r.outcome==='accepted')$('installBtn').hidden=true}catch(_){}
-      deferred=null;
-    }else if(ios){$('iosHint').hidden=false}
-  };
+      const d=deferred;deferred=null;d.prompt();
+      try{const r=await d.userChoice;if(r&&r.outcome==='accepted')installed=true}catch(_){}
+      show();
+    }else if(ios){hintEl.textContent=IOS_HINT;hintEl.hidden=false}
+  }
+  $('installBtn').onclick=()=>install($('iosHint'));
+  $('optInstall').onclick=()=>install($('optInstallHint'));
+  show();
 }
 
 /* ---------- boot ---------- */

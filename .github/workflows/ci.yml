@@ -26,3 +26,8 @@ jobs:
         with:
           name: bahjong
           path: dist/
+      - run: npm run screens
+      - uses: actions/upload-artifact@v7
+        with:
+          name: screenshots
+          path: docs/

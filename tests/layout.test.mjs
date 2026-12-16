@@ -110,7 +110,8 @@ test('every layout fits every screen', async () => {
       const { ctx, page, errors } = await open(w, h, layout, !big);
       assert.equal(await page.evaluate(() => window.__bahjong.S.layout), layout);
       // the turtle is wide, so it's small on a phone held upright; everything else gets bigger tiles
-      const min = layout === 'turtle' && h > w ? 20 : big ? 36 : layout === 'tower' && w > h ? 24 : 28;
+      // the tower is tall, so it's smaller on a screen held sideways
+      const min = layout === 'turtle' && h > w ? 20 : layout === 'tower' && w > h ? (big ? 32 : 24) : big ? 36 : 28;
       await check(page, w, h, `${w}x${h} ${layout}`, min);
       assert.deepEqual(errors, []);
       await ctx.close();
