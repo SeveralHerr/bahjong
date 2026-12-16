@@ -6,6 +6,15 @@ Mahjong solitaire with a pixel-art look, a synth soundtrack and real tile sounds
 
 **[Play Bahjong in your browser](https://severalherr.github.io/bahjong/)**
 
+<p>
+  <img src="docs/desktop.jpg" width="848" alt="A game of Bahjong on the Turtle layout, part way through, with one tile picked up">
+</p>
+<p>
+  <img src="docs/phone-portrait.jpg" width="200" alt="The Tower layout on a phone held upright">
+  <img src="docs/title.jpg" width="200" alt="The title screen, with the Turtle, Tower and Quick layouts">
+  <img src="docs/phone-landscape.jpg" width="430" alt="The Turtle layout on a phone held sideways, with the score on the left and the buttons on the right">
+</p>
+
 ## Play
 
 Tap two matching tiles to clear them. A tile is free when nothing sits on top of it and its left or right side is open. Any flower matches any flower, and any season matches any season. Clear the whole board to win.
@@ -25,7 +34,7 @@ To install it as an app, open the link and:
 - **Android (Chrome):** tap the menu, then **Install app**.
 - **iPhone (Safari):** tap **Share**, then **Add to Home Screen**.
 
-Once installed it opens full screen and works offline. You can also download the game from the latest release and open it in a browser.
+**Options** also has an **Install app** button once your browser allows it, so you can install from the middle of a game. Once installed it opens full screen and works offline. You can also download the game from the latest release and open it in a browser.
 
 ## Develop
 
@@ -36,6 +45,7 @@ npx playwright install chromium
 npm test                         # everything, including play and layout tests in Chromium
 npm run build                    # writes dist/
 npm run icons                    # regenerates the app icons in icons/
+npm run screens                  # retakes the screenshots in docs/ (the Screenshots workflow does this too)
 ```
 
 The rules live in `engine.js` (tile set, layouts, free tiles, solvable deals, reshuffles and the solver). `index.html` is the game screen; the build inlines `engine.js` into it.
