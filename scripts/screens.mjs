@@ -1,5 +1,6 @@
-// Takes the README screenshots in docs/: a game part way through on a desktop, a phone held
-// upright and a phone held sideways, plus the title screen. Needs Playwright's Chromium.
+// Takes the README screenshots in docs/ (the Screenshots workflow runs it and pushes the result
+// to the screenshots branch): a game part way through on a desktop, a phone held upright and a
+// phone held sideways, plus the title screen. Needs Playwright's Chromium.
 //   npm run screens
 import { chromium } from 'playwright';
 import { mkdir } from 'node:fs/promises';
