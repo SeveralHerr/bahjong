@@ -65,10 +65,17 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 @keyframes spin{0%{transform:scaleX(1)}50%{transform:scaleX(.05)}100%{transform:scaleX(1)}}
 /* Pixel sparks and a ring burst from each taken tile; short-lived, removed after .6 s. */
 .spark{position:absolute;left:0;top:0;z-index:8999;pointer-events:none}
-.spark i{position:absolute;left:calc(var(--s)/-2);top:calc(var(--s)/-2);width:var(--s);height:var(--s);background:var(--c);box-shadow:1px 1px 0 rgba(0,0,0,.35);animation:spk .55s cubic-bezier(.15,.75,.4,1) forwards}
-@keyframes spk{0%{transform:translate(0,0) scale(1.5)}70%{opacity:1}100%{transform:translate(var(--dx),var(--dy)) scale(.2);opacity:0}}
-.spark b{position:absolute;left:calc(var(--w)/-2);top:calc(var(--h)/-2);width:var(--w);height:var(--h);border:3px solid #ffd36b;border-radius:calc(var(--w)*.16);animation:ring .42s ease-out forwards}
+.spark i{position:absolute;left:calc(var(--s)/-2);top:calc(var(--s)/-2);width:var(--s);height:var(--s);background:var(--c);box-shadow:0 0 0 1px rgba(32,38,56,.55);animation:spk .55s cubic-bezier(.15,.75,.4,1) forwards}
+@keyframes spk{0%{transform:translate(calc(var(--dx)*.3),calc(var(--dy)*.3)) scale(1.6)}70%{opacity:1}100%{transform:translate(var(--dx),var(--dy)) scale(.2);opacity:0}}
+.spark b{position:absolute;left:calc(var(--w)/-2);top:calc(var(--h)/-2);width:var(--w);height:var(--h);border:max(3px,calc(var(--w)*.07)) solid #ffd36b;border-radius:calc(var(--w)*.16);animation:ring .42s ease-out forwards}
 @keyframes ring{0%{transform:scale(.8);opacity:1}100%{transform:scale(1.5);opacity:0}}
+/* A bolt from the first tile of a pair to the second, so the eye sees which two matched. */
+.beam{position:absolute;left:0;top:0;z-index:8998;pointer-events:none;transform-origin:0 50%}
+.beam i{display:block;height:100%;border-radius:3px;background:linear-gradient(90deg,#ffd36b,#fff 50%,#ffd36b);box-shadow:0 0 0 2px rgba(255,211,107,.4);transform-origin:0 50%;animation:beam .42s ease-out forwards}
+@keyframes beam{0%{transform:scaleX(0)}35%{transform:scaleX(1);opacity:1}100%{transform:scale(1,.2);opacity:0}}
+/* Tiles that a match has just set free give a little hop, so new moves catch the eye. */
+.tile.freed .tf{animation:freed .45s ease-out}
+@keyframes freed{40%{transform:translate(-1px,-3px);background-color:#fffbe8;border-color:#ffd36b}}
 .pop{position:absolute;z-index:9000;pointer-events:none;display:flex;gap:3px;font-size:24px;animation:pop 1s ease-out forwards;transform-origin:50% 100%}
 .pop span{padding:1px 6px 3px;border-radius:6px;box-shadow:0 3px 0 rgba(0,0,0,.45);background:var(--blue)}
 .pop span+span{background:var(--red)}
@@ -116,7 +123,7 @@ input[type=range]:focus-visible{outline:3px solid #fff;outline-offset:2px;border
   .sub{margin-bottom:10px}
   .hint{margin-top:10px}
 }
-@media (prefers-reduced-motion:reduce){h1 span,.tile.hint .tf,.tile.sel .tf,.tile.gone .tf{animation:none}.tile,.tile.gone{transition-duration:.12s}}
+@media (prefers-reduced-motion:reduce){h1 span,.tile.hint .tf,.tile.sel .tf,.tile.gone .tf,.tile.freed .tf{animation:none}.tile,.tile.gone{transition-duration:.12s}}
 </style>
 </head>
 <body>
@@ -406,12 +413,19 @@ function pop(x,y,base,m){
 // Pixel sparks and a ring from a taken tile; more sparks the longer the streak.
 function burst(i,m){
   if(reduce)return;
-  const {x,y}=tileXY(i),d=document.createElement('div'),n=6+Math.min(m,8),sz=Math.max(3,Math.round(G.tw*.09));
+  const {x,y}=tileXY(i),d=document.createElement('div'),n=6+Math.min(m,8),sz=Math.max(4,Math.round(G.tw*.14));
   d.className='spark';d.style.transform=`translate(${x+G.tw/2}px,${y+G.th/2}px)`;
   let h=`<b style="--w:${G.tw}px;--h:${G.th}px"></b>`;
   for(let k=0;k<n;k++){const a=k/n*Math.PI*2+Math.random()*.6,r=G.tw*(.65+Math.random()*.55);
     h+=`<i style="--dx:${(Math.cos(a)*r).toFixed(1)}px;--dy:${(Math.sin(a)*r-G.tw*.25).toFixed(1)}px;--s:${sz}px;--c:${['#fff','#ffd36b','#7fe0a8','#ffd36b'][k%4]}"></i>`}
   d.innerHTML=h;board.appendChild(d);setTimeout(()=>d.remove(),600);
+}
+function beam(a,b){
+  if(reduce)return;
+  const p=tileXY(a),q=tileXY(b),dx=q.x-p.x,dy=q.y-p.y,h=Math.max(4,G.tw*.1),d=document.createElement('div');
+  d.className='beam';d.innerHTML='<i></i>';
+  d.style.cssText=`width:${Math.hypot(dx,dy)}px;height:${h}px;transform:translate(${p.x+G.tw/2}px,${p.y+G.th/2-h/2}px) rotate(${Math.atan2(dy,dx)}rad)`;
+  board.appendChild(d);setTimeout(()=>d.remove(),450);
 }
 function shake(i){const e=els[i];e.classList.remove('shake');void e.offsetWidth;e.classList.add('shake');setTimeout(()=>e.classList.remove('shake'),340);sfx.bad()}
 function clearHint(){clearTimeout(hintT);els.forEach(e=>e.classList.remove('hint'))}
@@ -426,10 +440,12 @@ function tap(i){
 function take(a,b){
   hist.push(snap());if(hist.length>200)hist.shift();
   const pa=tileXY(a),pb=tileXY(b);
+  const was=els.map(e=>e.classList.contains('free'));
   S.gone[a]=S.gone[b]=true;S.moves++;sel=-1;
   const now=performance.now();mult=now-lastF<6000?Math.min(mult+1,10):1;lastF=now;kickMult();
   const base=S.faces[a]>=B.FLOWER?20:10;S.score+=base*mult;bump($('multB'));
-  render();burst(a,mult);burst(b,mult);
+  render();beam(a,b);burst(a,mult);burst(b,mult);
+  els.forEach((e,i)=>{if(!reduce&&!was[i]&&e.classList.contains('free')){e.classList.remove('freed');void e.offsetWidth;e.classList.add('freed');setTimeout(()=>e.classList.remove('freed'),460)}});
   pop((pa.x+pb.x)/2+G.tw/2,Math.min(pa.y,pb.y),base,mult);
   sfx.chime(mult);
   after();

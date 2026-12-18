@@ -100,15 +100,16 @@ async function matchOnce(page) {
   await page.waitForFunction(([a, b]) => window.__bahjong.S.gone[a] && window.__bahjong.S.gone[b], [a, b]);
 }
 
-test('a match throws sparks that clean up, and none with reduced motion', async () => {
+test('a match throws sparks and a bolt that clean up, and none with reduced motion', async () => {
   let { ctx, page } = await open();
   await matchOnce(page);
   assert.equal(await page.locator('.spark').count(), 2);
+  assert.equal(await page.locator('.beam').count(), 1);
   await page.waitForTimeout(800);
-  assert.equal(await page.locator('.spark').count(), 0);
+  assert.equal(await page.locator('.spark, .beam').count(), 0);
   await ctx.close();
   ({ ctx, page } = await open({ reducedMotion: 'reduce' }));
   await matchOnce(page);
-  assert.equal(await page.locator('.spark').count(), 0);
+  assert.equal(await page.locator('.spark, .beam, .tile.freed').count(), 0);
   await ctx.close();
 });

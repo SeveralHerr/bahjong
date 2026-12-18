@@ -39,10 +39,18 @@ async function board(file, width, height, scale, layout, seed, pairs) {
   await tap(path[pairs + 1][0]);
   await page.waitForTimeout(600);
   await page.screenshot({ path: `${OUT}/${TAG}-${file}.png` });
-  // mid-match frame: the juice of taking a pair
+  // the match, frame by frame: every animation is paused and stepped, and nothing is removed meanwhile
+  await page.evaluate(() => { const rm = Element.prototype.remove; Element.prototype.remove = function () { if (!/spark|beam/.test(this.className)) rm.call(this); }; });
+  const box = await page.evaluate(([a, b]) => {
+    const r = [a, b].map(i => document.querySelector(`.tile[data-i="${i}"]`).getBoundingClientRect());
+    const x = Math.min(r[0].x, r[1].x) - 50, y = Math.min(r[0].y, r[1].y) - 70;
+    return { x: Math.max(0, x), y: Math.max(0, y), width: Math.max(r[0].right, r[1].right) + 50 - Math.max(0, x), height: Math.max(r[0].bottom, r[1].bottom) + 40 - Math.max(0, y) };
+  }, path[pairs]);
   await tap(path[pairs][0]); await tap(path[pairs][1]);
-  await page.waitForTimeout(110);
-  await page.screenshot({ path: `${OUT}/${TAG}-${file}-match.png` });
+  for (const t of [30, 120, 250, 400]) {
+    await page.evaluate(t => document.getAnimations().forEach(a => { a.pause(); a.currentTime = t; }), t);
+    await page.screenshot({ path: `${OUT}/${TAG}-${file}-match-${t}.png`, clip: box });
+  }
   const tw = await page.evaluate(() => window.__bahjong.G.tw);
   await ctx.close();
   return tw;
