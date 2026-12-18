@@ -40,20 +40,46 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 /* Tiles: a cream face over a bone layer and a jade back, lit from the top left. Each higher
    layer sits one edge up and to the left, so the stacks read in 3D. */
 .tile{position:absolute;left:0;top:0;width:var(--tw);height:var(--th);transition:transform .28s cubic-bezier(.25,1.4,.45,1),opacity .28s;will-change:transform;cursor:pointer}
+.tile:not(.free){cursor:default}
 .tile.drag{transition:none}
-.tf{position:absolute;inset:0;border-radius:calc(var(--tw)*.13);background:var(--paper);border:1px solid #cdbf9f;
-  box-shadow:calc(var(--e)*.45) calc(var(--e)*.45) 0 #d8c9a2,var(--e) var(--e) 0 var(--jade),calc(var(--e) + 1px) calc(var(--e) + 1px) 0 #0f4a32,calc(var(--e)*1.4) calc(var(--e)*1.9) 0 rgba(0,0,0,.3);transition:transform .12s,background .12s}
+/* The face is lit from the top left: a soft sheen over the paper, a bright top-left rim and a
+   darker bottom-right rim, so the marks look carved into a slightly domed face. */
+.tf{position:absolute;inset:0;border-radius:calc(var(--tw)*.13);background:var(--paper) linear-gradient(160deg,rgba(255,255,255,.6),rgba(255,255,255,0) 42%,rgba(120,90,40,.12));border:1px solid #cdbf9f;
+  box-shadow:inset 1px 1px 0 rgba(255,255,255,.9),inset -1px -1px 0 rgba(150,125,80,.35),calc(var(--e)*.45) calc(var(--e)*.45) 0 #d8c9a2,var(--e) var(--e) 0 var(--jade),calc(var(--e) + 1px) calc(var(--e) + 1px) 0 #0f4a32,calc(var(--e)*1.4) calc(var(--e)*1.9) 0 rgba(0,0,0,.3);transition:transform .12s,background-color .12s}
 .tf svg{position:absolute;inset:0;width:100%;height:100%;display:block}
-.tf::after{content:"";position:absolute;inset:-1px;border-radius:inherit;background:rgba(16,30,34,.26);opacity:0;transition:opacity .2s;pointer-events:none}
-.tile:not(.free) .tf::after{opacity:1}
-.tile.sel .tf{transform:translate(-2px,-4px);background:#ffe7a1;border-color:#ffd36b;box-shadow:calc(var(--e)*.45) calc(var(--e)*.45) 0 #e8c25b,calc(var(--e) + 2px) calc(var(--e) + 4px) 0 var(--jade),calc(var(--e) + 3px) calc(var(--e) + 5px) 0 #0f4a32,calc(var(--e)*1.4 + 4px) calc(var(--e)*1.9 + 6px) 0 rgba(0,0,0,.3),0 0 0 3px #ffd36b}
+.tf::after{content:"";position:absolute;inset:-1px;border-radius:inherit;background:rgba(16,30,34,.3);opacity:0;transition:opacity .2s;pointer-events:none}
+.tile:not(.free):not(.gone) .tf::after{opacity:1}
+/* Hovering a free tile lifts it a little, so a mouse shows which tiles can be played. */
+@media (hover:hover){.tile.free:not(.sel):hover .tf{transform:translate(-1px,-2px);background-color:#fff8e6}}
+.tile.sel .tf{transform:translate(-2px,-4px);animation:bob .8s ease-in-out infinite alternate;background-color:#ffe7a1;border-color:#ffd36b;box-shadow:inset 1px 1px 0 #fff,inset -1px -1px 0 rgba(190,140,40,.4),calc(var(--e)*.45) calc(var(--e)*.45) 0 #e8c25b,calc(var(--e) + 2px) calc(var(--e) + 4px) 0 var(--jade),calc(var(--e) + 3px) calc(var(--e) + 5px) 0 #0f4a32,calc(var(--e)*1.4 + 4px) calc(var(--e)*1.9 + 6px) 0 rgba(0,0,0,.3),0 0 0 3px #ffd36b,0 0 0 5px rgba(32,38,56,.45)}
+/* animated faces get their own layer, so the rest of the tile is not repainted every frame */
+.tile.sel .tf,.tile.gone .tf,.tile.freed .tf,.tile.hint .tf{will-change:transform}
+@keyframes bob{from{transform:translate(-2px,-4px)}to{transform:translate(-2px,-6px)}}
+/* A hinted pair glows mint, wears a green ring and hops, so it reads without colour too. */
 .tile.hint .tf{animation:glow .7s ease-in-out infinite alternate}
-@keyframes glow{to{background:#c9f5d9;border-color:#38e08a}}
-.tile.gone{opacity:0;pointer-events:none}
+@keyframes glow{from{transform:translate(0,0)}to{transform:translate(-1px,-4px);background-color:#c9f5d9;border-color:#38e08a;outline:3px solid #38e08a;outline-offset:1px}}
+/* A taken pair flashes white, swells, then shrinks away as it rises and fades. */
+.tile.gone{opacity:0;pointer-events:none;transition:transform .38s cubic-bezier(.2,.8,.4,1),opacity .2s .18s}
+.tile.gone .tf{animation:zap .38s ease-out}
+@keyframes zap{0%{background-color:#fff;border-color:#fff;transform:scale(1.14)}35%{background-color:#fff6cf;transform:scale(1.1)}100%{transform:scale(.75)}}
 .tile.shake .tf{animation:shake .32s}
 @keyframes shake{20%,60%{transform:translateX(-4px) rotate(-3deg)}40%,80%{transform:translateX(4px) rotate(3deg)}}
 .tile.spin .tf{animation:spin .45s ease-out}
 @keyframes spin{0%{transform:scaleX(1)}50%{transform:scaleX(.05)}100%{transform:scaleX(1)}}
+/* Pixel sparks and a ring burst from each taken tile; short-lived, removed after .6 s. */
+.spark{position:absolute;left:0;top:0;z-index:8999;pointer-events:none}
+/* All the sparks of a tile are box-shadow pixels on one element (one layer), flung out by scaling it. */
+.spark i{position:absolute;left:calc(var(--s)/-2);top:calc(var(--s)/-2);width:var(--s);height:var(--s);animation:spk .55s cubic-bezier(.15,.75,.4,1) forwards}
+@keyframes spk{0%{transform:scale(.3)}70%{opacity:1}100%{transform:translateY(var(--up)) scale(1);opacity:0}}
+.spark b{position:absolute;left:calc(var(--w)/-2);top:calc(var(--h)/-2);width:var(--w);height:var(--h);border:max(3px,calc(var(--w)*.07)) solid var(--rc,#ffd36b);border-radius:calc(var(--w)*.16);animation:ring .42s ease-out forwards}
+@keyframes ring{0%{transform:scale(.8);opacity:1}100%{transform:scale(1.5);opacity:0}}
+/* A bolt from the first tile of a pair to the second, so the eye sees which two matched. */
+.beam{position:absolute;left:0;top:0;z-index:8998;pointer-events:none;transform-origin:0 50%}
+.beam i{display:block;height:100%;border-radius:3px;background:linear-gradient(90deg,#ffd36b,#fff 50%,#ffd36b);box-shadow:0 0 0 2px rgba(255,211,107,.4);transform-origin:0 50%;animation:beam .42s ease-out forwards}
+@keyframes beam{0%{transform:scaleX(0)}35%{transform:scaleX(1);opacity:1}100%{transform:scale(1,.2);opacity:0}}
+/* Tiles that a match has just set free give a little hop, so new moves catch the eye. */
+.tile.freed .tf{animation:freed .45s ease-out}
+@keyframes freed{40%{transform:translate(-1px,-3px);background-color:#fffbe8;border-color:#ffd36b}}
 .pop{position:absolute;z-index:9000;pointer-events:none;display:flex;gap:3px;font-size:24px;animation:pop 1s ease-out forwards;transform-origin:50% 100%}
 .pop span{padding:1px 6px 3px;border-radius:6px;box-shadow:0 3px 0 rgba(0,0,0,.45);background:var(--blue)}
 .pop span+span{background:var(--red)}
@@ -101,7 +127,7 @@ input[type=range]:focus-visible{outline:3px solid #fff;outline-offset:2px;border
   .sub{margin-bottom:10px}
   .hint{margin-top:10px}
 }
-@media (prefers-reduced-motion:reduce){h1 span,.tile.hint .tf{animation:none}.tile{transition-duration:.12s}}
+@media (prefers-reduced-motion:reduce){h1 span,.tile.hint .tf,.tile.sel .tf,.tile.gone .tf,.tile.freed .tf{animation:none}.tile,.tile.gone{transition-duration:.12s}.tile.hint .tf{background-color:#c9f5d9;outline:3px solid #38e08a;outline-offset:1px}}
 </style>
 </head>
 <body>
@@ -206,48 +232,89 @@ wave($('logo'),'BAHJONG');wave($('winLogo'),'YOU WIN');
 
 /* ---------- tile faces ----------
    Drawn here as small SVGs in a pixel style: dots, bamboo sticks, numbers with a pixel 万,
-   wind letters, dragons, flowers and seasons. 30 by 39 units. */
-const PIPS=[,[[.5,.5]],[[.5,.18],[.5,.82]],[[.15,.15],[.5,.5],[.85,.85]],[[.2,.2],[.8,.2],[.2,.8],[.8,.8]],
-  [[.2,.2],[.8,.2],[.5,.5],[.2,.8],[.8,.8]],[[.22,.15],[.78,.15],[.22,.5],[.78,.5],[.22,.85],[.78,.85]],
-  [[.15,.1],[.5,.24],[.85,.38],[.25,.68],[.75,.68],[.25,.94],[.75,.94]],
-  [[.25,.08],[.75,.08],[.25,.36],[.75,.36],[.25,.64],[.75,.64],[.25,.92],[.75,.92]],
-  [[.15,.15],[.5,.15],[.85,.15],[.15,.5],[.5,.5],[.85,.5],[.15,.85],[.5,.85],[.85,.85]]];
-const PR=[,7.5,4.8,4,4,3.8,3.6,3,3,3.1];
-const BX=5,BY=11,BW=20,BH=23; // where the pips go, below the corner number
-const pixel=(rows,x0,y0,s,c)=>rows.map((r,y)=>[...r].map((ch,x)=>ch==='#'?`<rect x="${(x0+x*s).toFixed(2)}" y="${(y0+y*s).toFixed(2)}" width="${(s+.05).toFixed(2)}" height="${(s+.05).toFixed(2)}" fill="${c}"/>`:'').join('')).join('');
+   wind letters, dragons, flowers and seasons. 30 by 39 units. Marks are "carved": each sits on a
+   darker copy a little down and right, lit from the top left like the tile. The corner index
+   (class ix) keeps clear of everything else; a test checks that. */
+const n2=v=>+v.toFixed(2);
+// A pixel sprite: rows of characters, each one a colour from pal ('.' is empty). Runs of one
+// colour on a row become a single rect, to keep the 144 tiles light.
+function sprite(rows,x0,y0,s,pal){
+  let o='';
+  rows.forEach((r,y)=>{for(let x=0;x<r.length;){const ch=r[x];let e=x;while(r[e+1]===ch)e++;
+    if(pal[ch])o+=`<rect x="${n2(x0+x*s)}" y="${n2(y0+y*s)}" width="${n2((e-x+1)*s+.05)}" height="${n2(s+.05)}" fill="${pal[ch]}"/>`;x=e+1}});
+  return o;
+}
+const carved=(rows,x0,y0,s,c,d)=>sprite(rows,x0+s*.3,y0+s*.35,s,{'#':d})+sprite(rows,x0,y0,s,{'#':c});
 const WAN=['#######','..#....','..#####','..#...#','..#...#','.#....#','#...##.'];
 const ZHONG=['...#...','#######','#..#..#','#..#..#','#######','...#...','...#...'];
-const idx=(t,c)=>`<text x="2.6" y="9" font-family="Silkscreen,monospace" font-size="8" fill="${c}">${t}</text>`;
-const big=(t,c,y,s)=>`<text x="15" y="${y}" text-anchor="middle" font-family="Silkscreen,monospace" font-size="${s}" fill="${c}">${t}</text>`;
+const FONT='font-family="Silkscreen,monospace"';
+const idx=(t,c)=>`<text class="ix" x="2.3" y="8" ${FONT} font-size="7" fill="${c}">${t}</text>`;
+const big=(t,c,d,y,s)=>`<text x="15.6" y="${y+.7}" text-anchor="middle" ${FONT} font-size="${s}" fill="${d}">${t}</text><text x="15" y="${y}" text-anchor="middle" ${FONT} font-size="${s}" fill="${c}">${t}</text>`;
+const BX=4.5,BY=11,BW=21,BH=25; // where the pips go, below the corner number
+const BLUE=['#1a86d9','#0f5a96'],RED=['#e8423f','#9e2422','#ff9a90'],GRN=['#38a865','#1f6e44','#8fe0ad'];
+const PIPS=[,[[.5,.5]],[[.5,.2],[.5,.8]],[[.18,.14],[.5,.5],[.82,.86]],[[.22,.2],[.78,.2],[.22,.8],[.78,.8]],
+  [[.2,.17],[.8,.17],[.5,.5],[.2,.83],[.8,.83]],[[.25,.14],[.75,.14],[.25,.5],[.75,.5],[.25,.86],[.75,.86]],
+  [[.14,.08],[.5,.2],[.86,.32],[.27,.64],[.73,.64],[.27,.92],[.73,.92]],
+  [[.25,.08],[.75,.08],[.25,.36],[.75,.36],[.25,.64],[.75,.64],[.25,.92],[.75,.92]],
+  [[.15,.14],[.5,.14],[.85,.14],[.15,.5],[.5,.5],[.85,.5],[.15,.86],[.5,.86],[.85,.86]]];
+const PR=[,7.6,4.8,4.1,4.3,3.9,3.6,3,3,3.2];
+// a coin: shadow, ring, paper, centre, and a glint on the top left of the ring
+const pip=(x,y,r,[c,d])=>`<circle cx="${n2(x+.45)}" cy="${n2(y+.55)}" r="${r}" fill="${d}"/><circle cx="${n2(x)}" cy="${n2(y)}" r="${r}" fill="${c}"/><circle cx="${n2(x)}" cy="${n2(y)}" r="${n2(r*.58)}" fill="#f4ecd9"/><circle cx="${n2(x)}" cy="${n2(y)}" r="${n2(r*.3)}" fill="${c}"/><rect x="${n2(x-r*.72)}" y="${n2(y-r*.72)}" width="${n2(r*.3)}" height="${n2(r*.3)}" fill="#fff" opacity=".8"/>`;
 function dots(n){
-  return idx(n,'#1a6fb3')+PIPS[n].map(([u,v],k)=>{const x=BX+u*BW,y=BY+v*BH,r=PR[n],c=n===1||(n===5&&k===2)?'#e8423f':'#1a86d9';
-    return `<circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/><circle cx="${x}" cy="${y}" r="${r*.58}" fill="#f4ecd9"/><circle cx="${x}" cy="${y}" r="${r*.3}" fill="${c}"/>`}).join('');
+  if(n===1){let s=idx(1,'#c22f2c')+pip(15,23.5,7.6,RED)+`<circle cx="15" cy="23.5" r="3" fill="${GRN[0]}"/><circle cx="15" cy="23.5" r="1.3" fill="#f4ecd9"/>`;
+    for(let k=0;k<8;k++){const a=k*Math.PI/4;s+=`<rect x="${n2(15+Math.cos(a)*6.1-.55)}" y="${n2(23.5+Math.sin(a)*6.1-.55)}" width="1.1" height="1.1" fill="#f4ecd9"/>`}
+    return s}
+  return idx(n,'#1a6fb3')+PIPS[n].map(([u,v],k)=>pip(BX+u*BW,BY+v*BH,PR[n],(n===3||n===5)&&k===(n>>1)||n===9&&k>2&&k<6?RED:n===7&&k<3?GRN:BLUE)).join('');
 }
+// Bamboo: rows of sticks, each with a shadow, a lit left edge and dark nodes. 1 is a bird.
+const BAM=[,,[1,1],[1,2],[2,2],[2,1,2],[3,3],[1,3,3],[4,4],[3,3,3]];
+function stick(x,y,h,[c,d,l],rot){
+  let s=`<g${rot?` transform="rotate(${rot} ${n2(x)} ${n2(y+h/2)})"`:''}><rect x="${n2(x-1.35)}" y="${n2(y+.5)}" width="3.6" height="${n2(h)}" rx="1.3" fill="${d}"/><rect x="${n2(x-1.8)}" y="${n2(y)}" width="3.6" height="${n2(h)}" rx="1.3" fill="${c}"/><rect x="${n2(x-1.05)}" y="${n2(y+1)}" width=".9" height="${n2(h-2)}" fill="${l}"/>`;
+  const k=h>11?3:2;for(let j=1;j<k;j++)s+=`<rect x="${n2(x-2.2)}" y="${n2(y+h*j/k-.6)}" width="4.4" height="1.2" fill="${d}"/>`;
+  return s+'</g>';
+}
+const BIRD=['....rr........','...rr.........','...dggd.......','..dgwkgd......','yygggggd......','..dgggggd.....',
+  '...dgllllgd...','...dglllllgdd.','....dgllllgbbd','.....dgggbbbbd','......dd.bbbbb','......y.y..bbb','.ddddddddddd.b','..d......d....'];
+const BIRD_PAL={r:RED[0],d:GRN[1],g:GRN[0],l:GRN[2],w:'#fff',k:'#202638',y:'#f09a1c',b:BLUE[0]};
 function bamboo(n){
-  if(n===1)return idx(1,'#23824a')+`<rect x="12" y="11" width="6" height="24" rx="2" fill="#38a865"/><rect x="11" y="16" width="8" height="2.2" fill="#1f6e44"/><rect x="11" y="25" width="8" height="2.2" fill="#1f6e44"/><rect x="13.5" y="12" width="1.6" height="22" fill="#7fd6a0"/><circle cx="15" cy="9" r="2.6" fill="#e8423f"/>`;
-  const h=n<=3?BH*.7:n<=6?BH*.36:BH*.24;
-  return idx(n,'#23824a')+PIPS[n].map(([u,v],k)=>{const x=BX+u*BW,y=BY+v*BH,c=(n===5&&k===2)||(n===9&&k%3===1)?'#e8423f':'#38a865';
-    return `<rect x="${x-1.7}" y="${y-h/2}" width="3.4" height="${h}" rx="1.2" fill="${c}"/><rect x="${x-2.1}" y="${y-.7}" width="4.2" height="1.4" fill="#1f5c3a"/>`}).join('');
+  if(n===1)return idx(1,'#23824a')+sprite(BIRD,4.6,12.2,1.6,BIRD_PAL);
+  const rows=BAM[n],rh=BH/rows.length;let s=idx(n,'#23824a');
+  rows.forEach((c,r)=>{const sp=Math.min(8,BW/c),h=rh-1.8,y=BY+r*rh+.9;
+    for(let j=0;j<c;j++){const red=n===5&&r===1||n===7&&r===0||n===9&&j===1;
+      s+=stick(15+(j-(c-1)/2)*sp,y,h,red?RED:GRN,n===8&&(j===1||j===2)?(j===1?1:-1)*(r?-20:20):0)}});
+  return s;
 }
-function chars(n){return big(n,'#202638',17,15)+pixel(WAN,7.3,20.5,2.2,'#e8423f')}
-function wind(k){return big('ESWN'[k],'#1d3f8a',29,24)+`<text x="15" y="36" text-anchor="middle" font-family="Silkscreen,monospace" font-size="5" fill="#5c6a8a">${['EAST','SOUTH','WEST','NORTH'][k]}</text>`}
+function chars(n){return big(n,'#202638','#a99c7c',19,19)+carved(WAN,8,22.4,2,RED[0],RED[1])}
+// winds: a compass arrow in the corner, the letter, and the word
+const ARROW=[['#..','##.','###','##.','#..'],['#####','.###.','..#..'],['..#','.##','###','.##','..#'],['..#..','.###.','#####']];
+function wind(k){return sprite(ARROW[k],2.6,2.6,1.1,{'#':'#7d88a6'})+big('ESWN'[k],'#1d3f8a','#9aa6c4',29,24)+`<text x="15" y="36" text-anchor="middle" ${FONT} font-size="5" fill="#5c6a8a">${['EAST','SOUTH','WEST','NORTH'][k]}</text>`}
 function dragon(k){
-  if(k===0)return pixel(ZHONG,4.5,9,3,'#e8423f');
-  if(k===1)return `<polygon points="15,7 25,19.5 15,32 5,19.5" fill="#1f8a5e"/><polygon points="15,11 21.5,19.5 15,28 8.5,19.5" fill="#38c27a"/><polygon points="15,11 18,15 12,15" fill="#b8f5cf"/>`;
-  return `<rect x="5" y="6" width="20" height="27" fill="none" stroke="#1a86d9" stroke-width="2.4"/><rect x="9" y="10" width="12" height="19" fill="none" stroke="#1a86d9" stroke-width="1.4"/>`;
+  if(k===0)return carved(ZHONG,4.5,9.5,3,RED[0],RED[1]);
+  if(k===1)return `<polygon points="15.6,6.7 25.6,19.7 15.6,32.7 5.6,19.7" fill="#0f4a32"/><polygon points="15,6 25,19 15,32 5,19" fill="#1f8a5e"/><polygon points="15,10 21.5,19 15,28 8.5,19" fill="#38c27a"/>`+
+    `<polygon points="15,10 8.5,19 15,19" fill="#b8f5cf"/><polygon points="15,10 21.5,19 15,19" fill="#6fe0a0"/><polygon points="15,28 21.5,19 15,19" fill="#2a9e60"/>`+
+    `<rect x="21.6" y="6.4" width="1.2" height="4.4" fill="#fff"/><rect x="20" y="8" width="4.4" height="1.2" fill="#fff"/>`;
+  return `<rect x="5.6" y="6.6" width="19.4" height="26.4" fill="none" stroke="#0f5a96" stroke-width="2.4"/><rect x="5" y="6" width="19.4" height="26.4" fill="#e6eef4" stroke="#1a86d9" stroke-width="2.4"/>`+
+    `<rect x="9.2" y="10.2" width="11" height="18" fill="#f4ecd9" stroke="#1a86d9" stroke-width="1.4"/>`+
+    [[3.6,4.6],[23,4.6],[3.6,31],[23,31]].map(([x,y])=>`<rect x="${x}" y="${y}" width="3.8" height="3.8" fill="#1a86d9"/><rect x="${x+1.2}" y="${y+1.2}" width="1.4" height="1.4" fill="#fff"/>`).join('');
 }
-const FLC=['#e8569c','#f09a1c','#9b5de5','#e8423f'];
+// Flowers share a bloom on a stem; each of the four has its own petals.
+const FLC=['#e8569c','#f09a1c','#9b5de5','#e8423f'],FLD=['#a8336a','#b5650a','#6a35a8','#9e2422'];
+const PETALS=[[5,3.8,3.8,5.2],[4,2.6,4.6,5],[10,1.5,4.3,5.8],[6,2.8,3.7,5.4]]; // count, rx, ry, distance
 function flower(k){
-  const c=FLC[k],cx=15,cy=20;let s=idx(k+1,c);
-  for(let p=0;p<5;p++){const a=p/5*Math.PI*2-Math.PI/2+k*.3;s+=`<circle cx="${(cx+Math.cos(a)*5.6).toFixed(2)}" cy="${(cy+Math.sin(a)*5.6).toFixed(2)}" r="4" fill="${c}"/>`}
-  return s+`<circle cx="${cx}" cy="${cy}" r="2.8" fill="#ffd36b"/><rect x="14.3" y="28" width="1.4" height="7" fill="#38a865"/><ellipse cx="18" cy="32" rx="2.6" ry="1.2" fill="#38a865"/>`;
+  const [m,rx,ry,dd]=PETALS[k],cx=15,cy=19.5;let s=idx(k+1,FLD[k])+`<rect x="14.3" y="26" width="1.4" height="9" fill="${GRN[1]}"/><ellipse cx="18.4" cy="32" rx="3" ry="1.3" fill="${GRN[0]}"/><ellipse cx="11.8" cy="30" rx="2.4" ry="1.1" fill="${GRN[0]}"/>`;
+  const pet=(dx,dy,c)=>{let o='';for(let p=0;p<m;p++){const a=p/m*Math.PI*2-Math.PI/2+k*.3,x=n2(cx+dx+Math.cos(a)*dd),y=n2(cy+dy+Math.sin(a)*dd);
+    o+=`<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" transform="rotate(${n2(a*180/Math.PI+90)} ${x} ${y})" fill="${c}"/>`}return o};
+  return s+pet(.45,.55,FLD[k])+pet(0,0,FLC[k])+`<circle cx="${cx}" cy="${cy}" r="2.8" fill="#ffd36b"/><rect x="13.6" y="18" width="1.2" height="1.2" fill="#fff"/>`;
 }
+// Seasons share a pale medallion, so the four read as one family next to the flowers.
 function season(k){
-  let s=idx(k+1,'#c27a00');
-  if(k===0)s+=`<rect x="14.2" y="20" width="1.6" height="14" fill="#2f8f50"/><ellipse cx="10.5" cy="19" rx="5" ry="2.6" transform="rotate(-30 10.5 19)" fill="#5cc97f"/><ellipse cx="19.5" cy="16" rx="5" ry="2.6" transform="rotate(30 19.5 16)" fill="#38a865"/><circle cx="15" cy="13" r="2" fill="#e8569c"/>`;
-  else if(k===1){s+=`<circle cx="15" cy="21" r="6" fill="#f0b81c"/>`;for(let p=0;p<8;p++){const a=p/8*Math.PI*2;s+=`<rect x="14" y="8" width="2" height="4" fill="#f09a1c" transform="rotate(${p*45} 15 21)"/>`}}
-  else if(k===2)s+=`<path d="M15 9 C23 15 23 27 15 33 C7 27 7 15 15 9Z" fill="#e8742a"/><rect x="14.4" y="12" width="1.2" height="23" fill="#9c4314"/>`;
-  else{for(let p=0;p<3;p++)s+=`<rect x="14.1" y="10" width="1.8" height="22" fill="#5aa8e6" transform="rotate(${p*60} 15 21)"/>`;s+=`<circle cx="15" cy="21" r="2.4" fill="#1a86d9"/>`}
+  let s=idx(k+1,'#b06e00')+`<circle cx="15.5" cy="21.6" r="11" fill="#d9c69c"/><circle cx="15" cy="21" r="11" fill="#efe3c6" stroke="#cdb78c" stroke-width=".8"/>`;
+  if(k===0)s+=`<rect x="14.2" y="19" width="1.6" height="12" fill="#2f8f50"/><ellipse cx="10.8" cy="18.5" rx="4.6" ry="2.4" transform="rotate(-30 10.8 18.5)" fill="#5cc97f"/><ellipse cx="19.2" cy="15.8" rx="4.6" ry="2.4" transform="rotate(30 19.2 15.8)" fill="#38a865"/><circle cx="15" cy="13.4" r="2" fill="#e8569c"/>`;
+  else if(k===1){for(let p=0;p<8;p++)s+=`<rect x="14" y="11" width="2" height="3" fill="#f09a1c" transform="rotate(${p*45} 15 21)"/>`;s+=`<circle cx="15" cy="21" r="5.2" fill="#f0b81c"/><rect x="12.4" y="18.2" width="1.6" height="1.6" fill="#fff6c8"/>`}
+  else if(k===2)s+=`<path d="M15 11 C22.5 16 22.5 26 15 31 C7.5 26 7.5 16 15 11Z" fill="#e8742a"/><path d="M15 11 C9 16 8.5 24 12 28.5 C11 22 12.5 16 15 11Z" fill="#f5a05e"/><rect x="14.4" y="13" width="1.2" height="21" fill="#9c4314"/>`;
+  else{for(let p=0;p<3;p++)s+=`<rect x="14.1" y="12" width="1.8" height="18" fill="#5aa8e6" transform="rotate(${p*60} 15 21)"/>`;
+    for(let p=0;p<6;p++){const a=p*Math.PI/3+Math.PI/2;s+=`<circle cx="${n2(15+Math.cos(a)*9)}" cy="${n2(21+Math.sin(a)*9)}" r="1.2" fill="#1a86d9"/>`}
+    s+=`<circle cx="15" cy="21" r="2.4" fill="#1a86d9"/>`}
   return s;
 }
 function faceSVG(f){
@@ -316,8 +383,8 @@ function render(){
     e.classList.toggle('gone',gone);
     e.classList.toggle('free',!gone&&B.isFree(g,S.gone,i));
     e.classList.toggle('sel',i===sel);
-    // a taken tile floats up and shrinks away
-    e.style.transform=gone?`translate(${x}px,${y-G.th*.7}px) scale(.45) rotate(${i%2?14:-14}deg)`:`translate(${x}px,${y}px)`;
+    // a taken tile rises and tips away while its face flashes (CSS zap)
+    e.style.transform=gone?`translate(${x}px,${y-G.th*.45}px) scale(.8) rotate(${i%2?9:-9}deg)`:`translate(${x}px,${y}px)`;
   }
   hud();
 }
@@ -347,6 +414,26 @@ function pop(x,y,base,m){
   d.style.left=x+'px';d.style.top=y+'px';
   board.appendChild(d);setTimeout(()=>d.remove(),1000);
 }
+// Pixel sparks and a ring from a taken tile; more sparks the longer the streak, hot colours from x5.
+function burst(i,m){
+  if(reduce)return;
+  const {x,y}=tileXY(i),d=document.createElement('div'),n=6+Math.min(m,8),sz=Math.max(4,Math.round(G.tw*.14));
+  d.className='spark';d.style.transform=`translate(${x+G.tw/2}px,${y+G.th/2}px)`;
+  const hot=m>=5;let h=`<b style="--w:${G.tw}px;--h:${G.th}px;--rc:${hot?'#ff7a59':'#ffd36b'}"></b>`;
+  const px=[];
+  for(let k=0;k<n;k++){const a=k/n*Math.PI*2+Math.random()*.6,r=G.tw*(.65+Math.random()*.55),dx=Math.round(Math.cos(a)*r),dy=Math.round(Math.sin(a)*r);
+    px.push(`${dx}px ${dy}px ${(hot?['#fff','#ff7a59','#ffd36b','#e8423f']:['#fff','#ffd36b','#7fe0a8','#ffd36b'])[k%4]}`,`${dx+1}px ${dy+1}px rgba(32,38,56,.6)`)}
+  // the coloured pixels come first in the list, so each sits on its own dark outline
+  px.sort((p,q)=>p.includes('rgba')-q.includes('rgba'));
+  d.innerHTML=h+`<i style="--s:${sz}px;--up:${-Math.round(G.tw*.25)}px;box-shadow:${px.join()}"></i>`;board.appendChild(d);setTimeout(()=>d.remove(),600);
+}
+function beam(a,b){
+  if(reduce)return;
+  const p=tileXY(a),q=tileXY(b),dx=q.x-p.x,dy=q.y-p.y,h=Math.max(4,G.tw*.1),d=document.createElement('div');
+  d.className='beam';d.innerHTML='<i></i>';
+  d.style.cssText=`width:${Math.hypot(dx,dy)}px;height:${h}px;transform:translate(${p.x+G.tw/2}px,${p.y+G.th/2-h/2}px) rotate(${Math.atan2(dy,dx)}rad)`;
+  board.appendChild(d);setTimeout(()=>d.remove(),450);
+}
 function shake(i){const e=els[i];e.classList.remove('shake');void e.offsetWidth;e.classList.add('shake');setTimeout(()=>e.classList.remove('shake'),340);sfx.bad()}
 function clearHint(){clearTimeout(hintT);els.forEach(e=>e.classList.remove('hint'))}
 function tap(i){
@@ -360,10 +447,12 @@ function tap(i){
 function take(a,b){
   hist.push(snap());if(hist.length>200)hist.shift();
   const pa=tileXY(a),pb=tileXY(b);
+  const was=els.map(e=>e.classList.contains('free'));
   S.gone[a]=S.gone[b]=true;S.moves++;sel=-1;
   const now=performance.now();mult=now-lastF<6000?Math.min(mult+1,10):1;lastF=now;kickMult();
   const base=S.faces[a]>=B.FLOWER?20:10;S.score+=base*mult;bump($('multB'));
-  render();
+  render();beam(a,b);burst(a,mult);burst(b,mult);
+  els.forEach((e,i)=>{if(!reduce&&!was[i]&&e.classList.contains('free')){e.classList.add('freed');setTimeout(()=>e.classList.remove('freed'),460)}});
   pop((pa.x+pb.x)/2+G.tw/2,Math.min(pa.y,pb.y),base,mult);
   sfx.chime(mult);
   after();
@@ -418,7 +507,7 @@ function undo(){
   if(!hist.length||busy||!S||S.won)return;
   Object.assign(S,JSON.parse(hist.pop()));mult=1;sel=-1;stuckDismissed=false;closeStuck();clearHint();sfx.draw();render();save();
 }
-window.__bahjong={B,get S(){return S},get busy(){return busy},get sel(){return sel},get geo(){return geom()},get G(){return G},tileXY,set solveMs(v){SOLVE_MS=v}};
+window.__bahjong={B,get S(){return S},get busy(){return busy},get sel(){return sel},get geo(){return geom()},get G(){return G},tileXY,faces:FACE_SVG,set solveMs(v){SOLVE_MS=v}};
 
 /* ---------- winning ---------- */
 function win(){
