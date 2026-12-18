@@ -51,6 +51,10 @@ async function board(file, width, height, scale, layout, seed, pairs) {
     await page.evaluate(t => document.getAnimations().forEach(a => { a.pause(); a.currentTime = t; }), t);
     await page.screenshot({ path: `${OUT}/${TAG}-${file}-match-${t}.png`, clip: box });
   }
+  // a hint, half way through its glow
+  await page.click('#hintBtn');
+  await page.evaluate(() => document.getAnimations().forEach(a => { a.pause(); a.currentTime = 700; }));
+  await page.screenshot({ path: `${OUT}/${TAG}-${file}-hint.png` });
   const tw = await page.evaluate(() => window.__bahjong.G.tw);
   await ctx.close();
   return tw;
