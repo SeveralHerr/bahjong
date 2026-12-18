@@ -1,12 +1,12 @@
-name: Screenshots
+name: Screenshots and icons
 
-# Takes the README screenshots and pushes them to the `screenshots` branch, to be checked and
-# copied into docs/ on main. Runs by hand, or when the screenshot script changes.
+# Takes the README screenshots and renders the app icons, and pushes both to the `screenshots`
+# branch, to be checked and copied into main. Runs by hand, or when either script changes.
 on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: [scripts/screens.mjs]
+    paths: [scripts/screens.mjs, scripts/icons.mjs]
 
 permissions:
   contents: write
@@ -23,12 +23,13 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - run: npm run screens
+      - run: npm run icons
       - name: Push to the screenshots branch
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git checkout --orphan screenshots
           git rm -rq --cached .
-          git add -f docs/*.jpg
+          git add -f docs/*.jpg icons/*.png
           git commit -qm "Screenshots for ${GITHUB_SHA::7}"
           git push -f origin screenshots
