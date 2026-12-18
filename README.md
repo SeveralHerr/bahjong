@@ -54,4 +54,4 @@ To make a release, bump `version` in `package.json` and push to `main` (or push 
 
 ## Credits
 
-The tile faces are drawn in code for this game. The tile and chip sounds come from [Casino Audio](https://kenney.nl/assets/casino-audio) by Kenney ([kenney.nl](https://kenney.nl)), released under [CC0](https://creativecommons.org/publicdomain/zero/1.0/). They're trimmed, saved as mono MP3 and embedded in `index.html`. The music and the other sound effects are synthesized in the browser.
+The tile faces are drawn in code for this game. The tile sounds come from [Casino Audio](https://kenney.nl/assets/casino-audio) and [Impact Sounds](https://kenney.nl/assets/impact-sounds) by Kenney ([kenney.nl](https://kenney.nl)), released under [CC0](https://creativecommons.org/publicdomain/zero/1.0/): hard chip clacks for lifting and pairing tiles, a wood knock for a blocked tile and dice rattles for washing the tiles. `scripts/sounds.mjs` trims them, saves them as mono MP3 and embeds them in `index.html`. The music and the other sound effects are synthesized in the browser.
